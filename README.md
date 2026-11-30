@@ -107,7 +107,7 @@ The bot needs permission to update `state.json` inside your repository whenever 
 ### Step 5: Automation (already configured)
 `watcher.yaml` contains `schedule: - cron: '*/15 * * * *'`, so GitHub runs the scan every 15 minutes automatically. **No token and no external cron service are needed.** You can still trigger it manually with **Run workflow**.
 
-> Note: GitHub can delay scheduled runs during peak hours. If you need stricter timing, you can additionally use `cron-job.org`:
+> Note: GitHub can delay scheduled runs during peak hours. A second workflow, `keepalive.yaml`, makes a tiny weekly commit so GitHub never disables the schedules after 60 days of inactivity. If you need stricter timing, you can additionally use `cron-job.org`:
 > 1. Create a classic personal access token with only the **`workflow`** scope (profile → Settings → Developer settings → Personal access tokens → Tokens (classic)).
 > 2. At [cron-job.org](https://cron-job.org), create a job every 15 minutes:
 >    - **URL:** `https://api.github.com/repos/YOUR_USERNAME/offset-watcher/actions/workflows/watcher.yaml/dispatches`
