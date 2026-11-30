@@ -38,6 +38,8 @@ Webhook URLs are read from `config.json` on this machine. Environment variables 
 
 > Tip: `state.json` remembers the last announced build. The first scan after you add a webhook posts the current builds for that game; later scans only post genuine updates. If a Discord post fails, that game's state is **not** advanced, so the alert is retried on the next scan.
 
+> Moving to GitHub Actions hosting? Stop the local `run_24_7.bat` first — two machines writing `state.json` can cause duplicate alerts or conflicts. Run `set_secrets.ps1` to upload the URLs from your local `.env` to GitHub Secrets without printing them (requires GitHub CLI and `gh auth login`).
+
 ---
 
 ## 🌐 Websites & Data Sources Used
