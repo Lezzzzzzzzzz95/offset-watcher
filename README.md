@@ -11,7 +11,7 @@ An automated, serverless offset tracker that monitors **17 endpoints across 3 of
 
 ## ⚙️ How It Works
 
-1. **Scheduled Trigger:** Every 15 minutes, an external cron trigger (`cron-job.org`) calls GitHub's `workflow_dispatch` API to start the workflow on time.
+1. **Scheduled Trigger:** The workflow runs every 15 minutes via GitHub's built-in `schedule` trigger (no external service or token required). An optional `cron-job.org` setup is documented below if you need stricter timing.
 2. **Multi-Source Scraping:** `check_offsets.py` queries the APIs of **CheatOffsets**, **KittyHook**, and **Xerozify** across 17 game endpoints.
 3. **Version & Build Comparison:** Each fetched build ID, version string, or file hash is compared against the last known version saved in `state.json`.
 4. **Instant Discord Delivery:**
@@ -104,27 +104,17 @@ The bot needs permission to update `state.json` inside your repository whenever 
 2. Scroll down to **Workflow permissions**.
 3. Select **Read and write permissions** and click **Save**.
 
-### Step 5: Automate Runs Every 15 Minutes (`cron-job.org`)
-GitHub's built-in `schedule` trigger can suffer from long delays during peak hours. Using `workflow_dispatch` with a free external cron service guarantees punctual scans every 15 minutes:
-1. **Create a GitHub Token:**
-   - Go to your GitHub profile **Settings** (top-right avatar) → **Developer settings** → **Personal access tokens** → **Tokens (classic)** → **Generate new token (classic)**.
-   - Give it a name (e.g., `offset-watcher`), set expiration to **No expiration**, check the **`workflow`** scope, and copy the generated token.
-2. **Configure the Cron Job:**
-   - Sign up for a free account at [cron-job.org](https://cron-job.org) and click **Create cronjob**.
-   - **Title:** `Offset Watcher`
-   - **URL:** `https://api.github.com/repos/YOUR_GITHUB_USERNAME/offset-watcher/actions/workflows/watcher.yaml/dispatches` *(replace `YOUR_GITHUB_USERNAME` with your username)*
-   - **Execution schedule:** Every **15 minutes**
-   - Switch to the **Advanced** tab and set:
-     - **Request method:** `POST`
-     - **Headers:**
-       - `Authorization`: `Bearer YOUR_GITHUB_TOKEN`
-       - `Accept`: `application/vnd.github+json`
-       - `User-Agent`: `offset-watcher`
-     - **Request body:**
-       ```json
-       {"ref":"main"}
-       ```
-   - Click **Create**.
+### Step 5: Automation (already configured)
+`watcher.yaml` contains `schedule: - cron: '*/15 * * * *'`, so GitHub runs the scan every 15 minutes automatically. **No token and no external cron service are needed.** You can still trigger it manually with **Run workflow**.
+
+> Note: GitHub can delay scheduled runs during peak hours. If you need stricter timing, you can additionally use `cron-job.org`:
+> 1. Create a classic personal access token with only the **`workflow`** scope (profile → Settings → Developer settings → Personal access tokens → Tokens (classic)).
+> 2. At [cron-job.org](https://cron-job.org), create a job every 15 minutes:
+>    - **URL:** `https://api.github.com/repos/YOUR_USERNAME/offset-watcher/actions/workflows/watcher.yaml/dispatches`
+>    - **Method:** `POST`, headers `Authorization: Bearer YOUR_TOKEN`, `Accept: application/vnd.github+json`, `User-Agent: offset-watcher`
+>    - **Body:** `{"ref":"main"}`
+>
+> Keep the token private — never paste it into code or chat.
 
 ### Step 6: Run Your First Test
 1. Go to the **Actions** tab in your GitHub repository.
@@ -143,8 +133,11 @@ offset-watcher/
 ├── check_offsets.py         # Scraper, parser, and Discord webhook notifier
 ├── config.example.json      # Template showing every webhook key
 ├── config.json              # Your local webhook URLs (gitignored, not committed)
+├── .env                     # Alternative local webhook URLs (gitignored, not committed)
 ├── requirements.txt         # Python dependency (requests)
 ├── run_once.bat             # Windows: install deps + run one scan
 ├── run_24_7.bat             # Windows: install deps + scan every 15 minutes
+├── publish.ps1              # Create the GitHub repo, push, and upload secrets
+├── set_secrets.ps1          # Upload .env webhooks to GitHub Secrets via gh CLI
 ├── state.json               # Stores the latest notified build/version ID per source
 └── README.md                # Documentation & setup guide

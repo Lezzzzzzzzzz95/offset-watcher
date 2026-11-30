@@ -3,6 +3,8 @@
 # Then sign in once with: gh auth login
 # Values are piped directly to gh and are never printed.
 
+Set-Location -Path $PSScriptRoot
+
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     Write-Error "GitHub CLI not found. Install it with: winget install --id GitHub.cli"
     exit 1
