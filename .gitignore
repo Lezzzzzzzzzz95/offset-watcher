@@ -1,0 +1,11 @@
+# Secrets / local configuration - never commit
+.env
+config.json
+env.env
+setup.html
+
+# Local duplicates and Python artifacts
+offset-watcher-main/
+__pycache__/
+*.pyc
+state.json.tmp
