@@ -16,7 +16,7 @@ An automated, serverless offset tracker that monitors **17 endpoints across 3 of
 3. **Version & Build Comparison:** Each fetched build ID, version string, or file hash is compared against the last known version saved in `state.json`.
 4. **Instant Discord Delivery:**
    - **Game Channels:** If a new version is detected, the bot posts a rich embed pinging `@Offsets` with the ready-to-use `.hpp` (C++ header) or `.json` dump attached.
-   - **Status / Log Channel:** At the end of every scan, a summary embed is sent to your announcements channel showing the UTC timestamp and whether any games were updated.
+   - **Status / Log Channel:** Only when games actually update, a summary embed listing the changes is sent to your announcements channel. Scans with no changes are silent — no 15-minute spam.
 5. **Automatic State Persistence:** If any updates were found, GitHub Actions automatically commits and pushes the updated `state.json` back to the repository so you never get duplicate alerts.
 
 ---
@@ -26,7 +26,7 @@ An automated, serverless offset tracker that monitors **17 endpoints across 3 of
 You do **not** need GitHub to use this bot — this PC can do the scanning and posting itself.
 
 1. **Install Python 3** from [python.org](https://www.python.org/downloads/) (check “Add python.exe to PATH” during setup).
-2. **Create Discord webhooks** (see Step 2 below) and paste each URL into `config.json` next to its game name, **or** create a `.env` file with lines like `WEBHOOK_RUST=https://discord.com/api/webhooks/...`. Leave unused ones empty. `announcements` is the status/log channel and receives a summary on every scan. To enter URLs privately, ask the assistant to open the masked local setup page — it writes the `.env` file without showing the URLs in chat.
+2. **Create Discord webhooks** (see Step 2 below) and paste each URL into `config.json` next to its game name, **or** create a `.env` file with lines like `WEBHOOK_RUST=https://discord.com/api/webhooks/...`. Leave unused ones empty. `announcements` is the status/log channel and receives a summary only when games actually update. To enter URLs privately, ask the assistant to open the masked local setup page — it writes the `.env` file without showing the URLs in chat.
 3. **Test safely:** open a terminal in this folder and run `py check_offsets.py --dry-run`. It checks all 17 sources and prints what *would* be posted, without sending anything or modifying `state.json`.
 4. **Start alerts:**
    - Double-click `run_once.bat` for a single scan, or
@@ -119,7 +119,7 @@ The bot needs permission to update `state.json` inside your repository whenever 
 ### Step 6: Run Your First Test
 1. Go to the **Actions** tab in your GitHub repository.
 2. Select **Check Offsets** on the left sidebar, click **Run workflow** → **Run workflow**.
-3. Within ~20 seconds, your Discord status channel should receive the **Offset Scan Log** embed, and any newly detected builds will be posted to their respective game channels.
+3. Within ~20 seconds, any newly detected builds will be posted to their respective game channels, plus an **Offset Scan Log** embed in the status channel. If nothing changed, Discord stays silent — check the run log in Actions to confirm the scan ran.
 
 ---
 

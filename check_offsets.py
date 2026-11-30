@@ -399,29 +399,26 @@ def run_scan(webhooks, dry_run=False):
         except Exception as exc:
             print(f"[xerozify:{slug}] Error: {exc}")
 
-    # 4. Scan summary on every run
+    # 4. Scan summary - only when something actually changed (no 15-min spam)
     announcements_hook = webhooks.get("announcements", "")
-    if announcements_hook and not dry_run:
-        if updated_summary:
-            games_text = "\n".join(f"• {item}" for item in updated_summary)
-            desc = (f"**🕒 Scan time:** `{search_time}`\n\n"
-                    f"**📦 Updated games ({len(updated_summary)}):**\n{games_text}")
-            embed_color = 0x2ECC71
-        else:
-            desc = f"**🕒 Scan time:** `{search_time}`\n\n• Scan completed. No new updates."
-            embed_color = 0x95A5A6
-
+    if not updated_summary:
+        print("[announcements] No updates - no message sent.")
+    elif not announcements_hook:
+        print("[announcements] Webhook not configured - no message sent.")
+    elif dry_run:
+        print(f"[dry-run] Summary would report {len(updated_summary)} update(s).")
+    else:
+        games_text = "\n".join(f"• {item}" for item in updated_summary)
         summary_embed = {
             "title": "📢 Offset Scan Log",
-            "description": desc,
-            "color": embed_color,
+            "description": (f"**🕒 Scan time:** `{search_time}`\n\n"
+                            f"**📦 Updated games ({len(updated_summary)}):**\n{games_text}"),
+            "color": 0x2ECC71,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "footer": {"text": "24/7 Monitor · 17 sources checked"},
         }
         if post_discord(announcements_hook, {"embeds": [summary_embed]}, session=session):
             print("[announcements] Sent.")
-    elif dry_run:
-        print(f"[dry-run] Summary would report {len(updated_summary)} update(s).")
 
     if updated_summary and not dry_run:
         save_state(state)
