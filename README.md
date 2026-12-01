@@ -11,12 +11,12 @@ An automated, serverless offset tracker that monitors **17 endpoints across 3 of
 
 ## ⚙️ How It Works
 
-1. **Scheduled Trigger:** The workflow runs every 15 minutes via GitHub's built-in `schedule` trigger (no external service or token required). An optional `cron-job.org` setup is documented below if you need stricter timing.
+1. **Scheduled Trigger:** The workflow runs every 5 minutes via GitHub's built-in `schedule` trigger — the fastest interval GitHub supports (no external service or token required). An optional `cron-job.org` setup is documented below if you need stricter timing.
 2. **Multi-Source Scraping:** `check_offsets.py` queries the APIs of **CheatOffsets**, **KittyHook**, and **Xerozify** across 17 game endpoints.
 3. **Version & Build Comparison:** Each fetched build ID, version string, or file hash is compared against the last known version saved in `state.json`.
 4. **Instant Discord Delivery:**
    - **Game Channels:** If a new version is detected, the bot posts a rich embed pinging `@Offsets` with the ready-to-use `.hpp` (C++ header) or `.json` dump attached.
-   - **Status / Log Channel:** Only when games actually update, a summary embed listing the changes is sent to your announcements channel. Scans with no changes are silent — no 15-minute spam.
+   - **Status / Log Channel:** Only when games actually update, a summary embed listing the changes is sent to your announcements channel. Scans with no changes are silent — no constant spam.
 5. **Automatic State Persistence:** If any updates were found, GitHub Actions automatically commits and pushes the updated `state.json` back to the repository so you never get duplicate alerts.
 
 ---
@@ -30,8 +30,8 @@ You do **not** need GitHub to use this bot — this PC can do the scanning and p
 3. **Test safely:** open a terminal in this folder and run `py check_offsets.py --dry-run`. It checks all 17 sources and prints what *would* be posted, without sending anything or modifying `state.json`.
 4. **Start alerts:**
    - Double-click `run_once.bat` for a single scan, or
-   - Double-click `run_24_7.bat` to repeat the scan every 15 minutes (keep the window open; press `Ctrl+C` to stop).
-   - Or run `py check_offsets.py --loop 15` manually.
+   - Double-click `run_24_7.bat` to repeat the scan every 5 minutes (keep the window open; press `Ctrl+C` to stop).
+   - Or run `py check_offsets.py --loop 5` manually.
 5. **Custom config:** use a different file with `py check_offsets.py --config my_webhooks.json`.
 
 Webhook URLs are read from `config.json` on this machine. Environment variables (used by GitHub Actions) take priority when present, so the same script works in both places. `config.json` is listed in `.gitignore` — never commit real webhook URLs.
@@ -84,7 +84,7 @@ Follow these steps to deploy your own 24/7 instance completely free—no VPS or 
 
 ### Step 1: Fork the Repository
 1. Click the **Fork** button at the top-right corner of this repository to copy it to your GitHub account.
-2. Keep your forked repository **Public**. GitHub provides **unlimited free Actions minutes** for public repositories, allowing the bot to run every 15 minutes all year at zero cost.
+2. Keep your forked repository **Public**. GitHub provides **unlimited free Actions minutes** for public repositories, allowing the bot to run every 5 minutes all year at zero cost.
 
 ### Step 2: Create Discord Webhooks
 1. Open your Discord server and go to **Edit Channel** (gear icon) → **Integrations** → **Webhooks** → **New Webhook** for each game channel you want to receive alerts in.
@@ -105,11 +105,11 @@ The bot needs permission to update `state.json` inside your repository whenever 
 3. Select **Read and write permissions** and click **Save**.
 
 ### Step 5: Automation (already configured)
-`watcher.yaml` contains `schedule: - cron: '*/15 * * * *'`, so GitHub runs the scan every 15 minutes automatically. **No token and no external cron service are needed.** You can still trigger it manually with **Run workflow**.
+`watcher.yaml` contains `schedule: - cron: '*/5 * * * *'`, so GitHub runs the scan every 5 minutes automatically — the shortest interval GitHub allows. **No token and no external cron service are needed.** You can still trigger it manually with **Run workflow**.
 
 > Note: GitHub can delay scheduled runs during peak hours. A second workflow, `keepalive.yaml`, makes a tiny weekly commit so GitHub never disables the schedules after 60 days of inactivity. If you need stricter timing, you can additionally use `cron-job.org`:
 > 1. Create a classic personal access token with only the **`workflow`** scope (profile → Settings → Developer settings → Personal access tokens → Tokens (classic)).
-> 2. At [cron-job.org](https://cron-job.org), create a job every 15 minutes:
+> 2. At [cron-job.org](https://cron-job.org), create a job every 1 minute for near-real-time alerts:
 >    - **URL:** `https://api.github.com/repos/YOUR_USERNAME/offset-watcher/actions/workflows/watcher.yaml/dispatches`
 >    - **Method:** `POST`, headers `Authorization: Bearer YOUR_TOKEN`, `Accept: application/vnd.github+json`, `User-Agent: offset-watcher`
 >    - **Body:** `{"ref":"main"}`
@@ -136,7 +136,7 @@ offset-watcher/
 ├── .env                     # Alternative local webhook URLs (gitignored, not committed)
 ├── requirements.txt         # Python dependency (requests)
 ├── run_once.bat             # Windows: install deps + run one scan
-├── run_24_7.bat             # Windows: install deps + scan every 15 minutes
+├── run_24_7.bat             # Windows: install deps + scan every 5 minutes
 ├── publish.ps1              # Create the GitHub repo, push, and upload secrets
 ├── set_secrets.ps1          # Upload .env webhooks to GitHub Secrets via gh CLI
 ├── state.json               # Stores the latest notified build/version ID per source
