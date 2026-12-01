@@ -11,7 +11,7 @@ An automated, serverless offset tracker that monitors **17 endpoints across 3 of
 
 ## ⚙️ How It Works
 
-1. **Scheduled Trigger:** The workflow runs every 5 minutes via GitHub's built-in `schedule` trigger — the fastest interval GitHub supports (no external service or token required). An optional `cron-job.org` setup is documented below if you need stricter timing.
+1. **Continuous Watcher:** `realtime.yaml` polls all sources every 60 seconds and dispatches a fresh run of itself before it finishes, so alerts are near-real-time with no external cron service. `keepalive.yaml` restarts it weekly if it ever stops.
 2. **Multi-Source Scraping:** `check_offsets.py` queries the APIs of **CheatOffsets**, **KittyHook**, and **Xerozify** across 17 game endpoints.
 3. **Version & Build Comparison:** Each fetched build ID, version string, or file hash is compared against the last known version saved in `state.json`.
 4. **Instant Discord Delivery:**
@@ -84,7 +84,7 @@ Follow these steps to deploy your own 24/7 instance completely free—no VPS or 
 
 ### Step 1: Fork the Repository
 1. Click the **Fork** button at the top-right corner of this repository to copy it to your GitHub account.
-2. Keep your forked repository **Public**. GitHub provides **unlimited free Actions minutes** for public repositories, allowing the bot to run every 5 minutes all year at zero cost.
+2. Keep your forked repository **Public**. GitHub provides **unlimited free Actions minutes** for public repositories, allowing the bot to run continuously all year at zero cost.
 
 ### Step 2: Create Discord Webhooks
 1. Open your Discord server and go to **Edit Channel** (gear icon) → **Integrations** → **Webhooks** → **New Webhook** for each game channel you want to receive alerts in.
@@ -105,20 +105,17 @@ The bot needs permission to update `state.json` inside your repository whenever 
 3. Select **Read and write permissions** and click **Save**.
 
 ### Step 5: Automation (already configured)
-`watcher.yaml` contains `schedule: - cron: '*/5 * * * *'`, so GitHub runs the scan every 5 minutes automatically — the shortest interval GitHub allows. **No token and no external cron service are needed.** You can still trigger it manually with **Run workflow**.
+`realtime.yaml` is the active watcher: it scans every source every **60 seconds**, commits `state.json` after each update, and dispatches a new run of itself before finishing (about 4.5 hours per run). No token and no external cron service are needed.
 
-> Note: GitHub can delay scheduled runs during peak hours. A second workflow, `keepalive.yaml`, makes a tiny weekly commit so GitHub never disables the schedules after 60 days of inactivity. If you need stricter timing, you can additionally use `cron-job.org`:
-> 1. Create a classic personal access token with only the **`workflow`** scope (profile → Settings → Developer settings → Personal access tokens → Tokens (classic)).
-> 2. At [cron-job.org](https://cron-job.org), create a job every 1 minute for near-real-time alerts:
->    - **URL:** `https://api.github.com/repos/YOUR_USERNAME/offset-watcher/actions/workflows/watcher.yaml/dispatches`
->    - **Method:** `POST`, headers `Authorization: Bearer YOUR_TOKEN`, `Accept: application/vnd.github+json`, `User-Agent: offset-watcher`
->    - **Body:** `{"ref":"main"}`
->
-> Keep the token private — never paste it into code or chat.
+`keepalive.yaml` runs weekly: it makes a tiny commit (so GitHub never disables workflows after 60 days of inactivity) and checks that a realtime run is active, restarting it if not.
+
+`watcher.yaml` is kept for manual one-off scans via **Run workflow**.
+
+> Why not GitHub `schedule`? It has a 5-minute minimum and is best-effort (runs can be delayed or skipped). The self-dispatching watcher avoids that.
 
 ### Step 6: Run Your First Test
 1. Go to the **Actions** tab in your GitHub repository.
-2. Select **Check Offsets** on the left sidebar, click **Run workflow** → **Run workflow**.
+2. Select **Realtime Offset Watcher** on the left sidebar, click **Run workflow** → **Run workflow** (or **Check Offsets** for a single scan).
 3. Within ~20 seconds, any newly detected builds will be posted to their respective game channels, plus an **Offset Scan Log** embed in the status channel. If nothing changed, Discord stays silent — check the run log in Actions to confirm the scan ran.
 
 ---
@@ -129,7 +126,9 @@ The bot needs permission to update `state.json` inside your repository whenever 
 offset-watcher/
 ├── .github/
 │   └── workflows/
-│       └── watcher.yaml     # GitHub Actions workflow definition & auto-commit step
+│       ├── realtime.yaml    # Self-restarting 60-second poll loop (main watcher)
+│       ├── watcher.yaml     # Manual one-off scan + auto-commit
+│       └── keepalive.yaml   # Weekly activity commit + watcher health check
 ├── check_offsets.py         # Scraper, parser, and Discord webhook notifier
 ├── config.example.json      # Template showing every webhook key
 ├── config.json              # Your local webhook URLs (gitignored, not committed)

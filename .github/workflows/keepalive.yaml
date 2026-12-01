@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: offset-watcher
@@ -30,3 +31,15 @@ jobs:
           git add .keepalive
           git diff --staged --quiet || git commit -m "Keep scheduled workflow active"
           git push
+
+      - name: Ensure the realtime watcher is running
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          running=$(gh run list -R "$GITHUB_REPOSITORY" --workflow realtime.yaml --status in_progress --json databaseId --jq '.[0].databaseId')
+          if [ -z "$running" ]; then
+            gh workflow run realtime.yaml --ref main -R "$GITHUB_REPOSITORY"
+            echo "Restarted realtime watcher"
+          else
+            echo "Realtime watcher already running (run $running)"
+          fi

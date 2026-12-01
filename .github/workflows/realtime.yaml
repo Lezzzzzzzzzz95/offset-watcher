@@ -1,0 +1,61 @@
+name: Realtime Offset Watcher
+
+# GitHub's built-in scheduler is best-effort and only every 5 minutes.
+# This workflow polls every 60 seconds and dispatches a fresh run of itself
+# before it finishes, so monitoring continues without any external cron.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: offset-watcher-realtime
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Poll all sources every 60 seconds
+        env:
+          WEBHOOK_ANUNCIOS: ${{ secrets.WEBHOOK_ANUNCIOS }}
+          WEBHOOK_FORTNITE: ${{ secrets.WEBHOOK_FORTNITE }}
+          WEBHOOK_RUST: ${{ secrets.WEBHOOK_RUST }}
+          WEBHOOK_FIVEM: ${{ secrets.WEBHOOK_FIVEM }}
+          WEBHOOK_CS2: ${{ secrets.WEBHOOK_CS2 }}
+          WEBHOOK_ROBLOX: ${{ secrets.WEBHOOK_ROBLOX }}
+          WEBHOOK_ROBRUN: ${{ secrets.WEBHOOK_ROBRUN }}
+          WEBHOOK_RETRAC: ${{ secrets.WEBHOOK_RETRAC }}
+          WEBHOOK_VALORANT: ${{ secrets.WEBHOOK_VALORANT }}
+          WEBHOOK_R6: ${{ secrets.WEBHOOK_R6 }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in $(seq 1 200); do
+            python check_offsets.py
+            git add state.json
+            if ! git diff --staged --quiet; then
+              git commit -m "Update state.json"
+              git push
+            fi
+            sleep 60
+          done
+
+      - name: Start the next watcher run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run realtime.yaml --ref main -R "$GITHUB_REPOSITORY"
